@@ -780,6 +780,92 @@
         <input class="search-input" id="searchInput" type="text" placeholder="खोजें: Proper Noun, Common, संज्ञा, Verb...">
         <div class="search-results" id="searchResults"></div>
       </div>
+      
+      <!-- Offline Easy Word Translator (बिना इंटरनेट) -->
+      <div class="card" id="offlineTranslatorCard">
+        <div class="section-title" style="margin-top:0">
+          <span>🌐 Offline Word Translator (आसान हिंदी)</span>
+          <span style="font-size:11px;color:var(--good)">Offline Ready</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="wtInput" class="ans-input" style="margin-bottom:0;flex:1;min-width:180px;" type="text" placeholder="शब्द लिखें (जैसे: noun, verb, because, happy)">
+          <button class="btn btn-primary" id="wtBtn" type="button" style="flex:0 0 auto;padding:10px 15px;">मतलब</button>
+        </div>
+        <div id="wtResult" style="margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--ink);"></div>
+      </div>
+
+      <script>
+      (function () {
+        const input = document.getElementById("wtInput");
+        const btn = document.getElementById("wtBtn");
+        const out = document.getElementById("wtResult");
+        if (!input || !btn || !out || typeof DATA === "undefined") return;
+
+        const easyWords = {
+          "book": "किताब (पढ़ने वाली कॉपी/पुस्तक)",
+          "pen": "कलम / पेन",
+          "water": "पानी",
+          "milk": "दूध",
+          "food": "खाना",
+          "school": "स्कूल / पाठशाला",
+          "teacher": "पढ़ाने वाले सर/मैडम",
+          "student": "पढ़ने वाला बच्चा/छात्र",
+          "happy": "खुश",
+          "sad": "उदास / दुखी",
+          "fast": "तेज़",
+          "slow": "धीरे",
+          "big": "बड़ा",
+          "small": "छोटा",
+          "good": "अच्छा",
+          "bad": "बुरा / खराब",
+          "eat": "खाना",
+          "go": "जाना",
+          "come": "आना",
+          "run": "दौड़ना",
+          "read": "पढ़ना",
+          "write": "लिखना",
+          "because": "क्योंकि (वजह बताने के लिए)",
+          "but": "लेकिन / पर",
+          "and": "और",
+          "or": "या / अथवा"
+        };
+
+        function translateOffline() {
+          const raw = input.value.trim();
+          if (!raw) {
+            out.innerHTML = '<span style="color:var(--bad);font-weight:700;">पहले कोई शब्द लिखें।</span>';
+            return;
+          }
+          const q = raw.toLowerCase();
+
+          if (easyWords[q]) {
+            out.innerHTML = `<strong>${raw}</strong> → ${easyWords[q]}`;
+            return;
+          }
+
+          for (const p of DATA) {
+            if (p.en.toLowerCase() === q || p.hi.toLowerCase() === q) {
+              out.innerHTML = `<strong>${p.en} (${p.hi})</strong> → ${p.defHi}`;
+              return;
+            }
+            for (const s of p.subs) {
+              const kws = String(s.kw || "").split(",").map(x => x.trim().toLowerCase());
+              if (s.en.toLowerCase() === q || s.hi.toLowerCase() === q || kws.some(k => k.includes(q))) {
+                out.innerHTML = `<strong>${s.en}</strong> (${p.en} • ${s.hi}) → ${s.defHi}`;
+                return;
+              }
+            }
+          }
+
+          out.innerHTML = `<strong>${raw}</strong> का ऑफ़लाइन अर्थ अभी लिस्ट में नहीं है — आप इसे <code>easyWords</code> में जोड़ सकते हैं।`;
+        }
+
+        btn.addEventListener("click", translateOffline);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") translateOffline();
+        });
+      })();
+      </script>
 
       <div class="hero-banner">
         <div>
