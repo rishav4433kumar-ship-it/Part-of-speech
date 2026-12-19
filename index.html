@@ -780,8 +780,7 @@
         <input class="search-input" id="searchInput" type="text" placeholder="खोजें: Proper Noun, Common, संज्ञा, Verb...">
         <div class="search-results" id="searchResults"></div>
       </div>
-      
-      <!-- Offline Easy Word Translator (बिना इंटरनेट) -->
+            <!-- Offline Easy Word Translator (बिना इंटरनेट) -->
       <div class="card" id="offlineTranslatorCard">
         <div class="section-title" style="margin-top:0">
           <span>🌐 Offline Word Translator (आसान हिंदी)</span>
@@ -796,12 +795,15 @@
 
       <script>
       (function () {
-        const input = document.getElementById("wtInput");
-        const btn = document.getElementById("wtBtn");
-        const out = document.getElementById("wtResult");
-        if (!input || !btn || !out || typeof DATA === "undefined") return;
-
         const easyWords = {
+          "noun": "संज्ञा — किसी व्यक्ति, जगह, चीज़ या भाव का नाम (जैसे: Ram, book, water)",
+          "pronoun": "सर्वनाम — संज्ञा की जगह आने वाला शब्द (जैसे: he, she, they, mine)",
+          "adjective": "विशेषण — संज्ञा/सर्वनाम की खूबी या मात्रा बताने वाला शब्द (जैसे: good, tall, some)",
+          "verb": "क्रिया — काम या होने की स्थिति बताने वाला शब्द (जैसे: go, eat, is, can)",
+          "adverb": "क्रिया-विशेषण — काम कैसे, कब या कहाँ हुआ बताने वाला शब्द (जैसे: slowly, daily, here)",
+          "preposition": "संबंधबोधक — जगह, समय या दिशा जोड़ने वाला शब्द (जैसे: in, on, at, into)",
+          "conjunction": "समुच्चयबोधक — दो शब्दों या वाक्यों को जोड़ने वाला शब्द (जैसे: and, but, because)",
+          "interjection": "विस्मयादिबोधक — अचानक खुशी, दुख या हैरानी दिखाने वाला शब्द (जैसे: Hurrah!, Alas!, Wow!)",
           "book": "किताब (पढ़ने वाली कॉपी/पुस्तक)",
           "pen": "कलम / पेन",
           "water": "पानी",
@@ -830,42 +832,59 @@
           "or": "या / अथवा"
         };
 
-        function translateOffline() {
-          const raw = input.value.trim();
-          if (!raw) {
-            out.innerHTML = '<span style="color:var(--bad);font-weight:700;">पहले कोई शब्द लिखें।</span>';
-            return;
-          }
-          const q = raw.toLowerCase();
+        function initTranslator() {
+          const input = document.getElementById("wtInput");
+          const btn = document.getElementById("wtBtn");
+          const out = document.getElementById("wtResult");
+          if (!input || !btn || !out || btn.dataset.bound === "1") return;
+          btn.dataset.bound = "1";
 
-          if (easyWords[q]) {
-            out.innerHTML = `<strong>${raw}</strong> → ${easyWords[q]}`;
-            return;
-          }
-
-          for (const p of DATA) {
-            if (p.en.toLowerCase() === q || p.hi.toLowerCase() === q) {
-              out.innerHTML = `<strong>${p.en} (${p.hi})</strong> → ${p.defHi}`;
+          function translateOffline() {
+            const raw = input.value.trim();
+            if (!raw) {
+              out.innerHTML = '<span style="color:var(--bad);font-weight:700;">पहले कोई शब्द लिखें।</span>';
               return;
             }
-            for (const s of p.subs) {
-              const kws = String(s.kw || "").split(",").map(x => x.trim().toLowerCase());
-              if (s.en.toLowerCase() === q || s.hi.toLowerCase() === q || kws.some(k => k.includes(q))) {
-                out.innerHTML = `<strong>${s.en}</strong> (${p.en} • ${s.hi}) → ${s.defHi}`;
-                return;
+            const q = raw.toLowerCase();
+
+            if (easyWords[q]) {
+              out.innerHTML = `<strong>${raw}</strong> → ${easyWords[q]}`;
+              return;
+            }
+
+            if (Array.isArray(window.DATA)) {
+              for (const p of window.DATA) {
+                if (p.en.toLowerCase() === q || p.hi.toLowerCase() === q) {
+                  out.innerHTML = `<strong>${p.en} (${p.hi})</strong> → ${p.defHi}`;
+                  return;
+                }
+                for (const s of p.subs) {
+                  const kws = String(s.kw || "").split(",").map(x => x.trim().toLowerCase());
+                  if (s.en.toLowerCase() === q || s.hi.toLowerCase() === q || kws.some(k => k.includes(q))) {
+                    out.innerHTML = `<strong>${s.en}</strong> (${p.en} • ${p.hi}) → ${s.defHi}`;
+                    return;
+                  }
+                }
               }
             }
+
+            out.innerHTML = `<strong>${raw}</strong> का ऑफ़लाइन अर्थ अभी लिस्ट में नहीं है — आप इसे <code>easyWords</code> में जोड़ सकते हैं।`;
           }
 
-          out.innerHTML = `<strong>${raw}</strong> का ऑफ़लाइन अर्थ अभी लिस्ट में नहीं है — आप इसे <code>easyWords</code> में जोड़ सकते हैं।`;
+          btn.addEventListener("click", translateOffline);
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") translateOffline();
+          });
         }
 
-        btn.addEventListener("click", translateOffline);
-        input.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") translateOffline();
-        });
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", initTranslator);
+        } else {
+          initTranslator();
+        }
       })();
       </script>
+
 
       <div class="hero-banner">
         <div>
