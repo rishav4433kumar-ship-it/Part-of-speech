@@ -1,5 +1,5 @@
-// जब भी नया अपडेट डालें, सिर्फ़ नीचे v1 को v2 v3 (फिर v4...) कर दें!
-const CACHE_NAME = "pos-pro-v3";
+// जब भी नया अपडेट डालें, सिर्फ़ नीचे v1 को v2 v3 v4 (फिर v5...) कर दें!
+const CACHE_NAME = "pos-pro-v4";
 const ASSETS = [
   "./",
   "./index.html",
