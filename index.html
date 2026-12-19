@@ -691,6 +691,46 @@
     .badge-emoji { font-size: 25px; display: block; margin-bottom: 4px; }
     .badge-name { font-size: 13px; font-weight: 800; }
     .badge-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .def-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .def-head .def-label { margin-bottom: 0; }
+    .speak-mini {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      width: 29px;
+      height: 29px;
+      border-radius: 9px;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .speak-mini:active, .speak-btn:active { transform: scale(0.92); }
+    .audio-toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f2530;
+      color: #ffffff;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      z-index: 400;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+      max-width: 90%;
+      text-align: center;
+    }
   </style>
   <meta name="theme-color" content="#0f4c5c">
   <link rel="manifest" href="./manifest.json">
@@ -752,12 +792,18 @@
       <div class="card">
         <div class="def-row">
           <div class="def-box">
-            <span class="def-label">English Definition</span>
-            <div>All English words are divided into <strong>8 groups</strong> according to the work they do in a sentence. Each group is called a <strong>Part of Speech</strong>.</div>
+            <div class="def-head">
+              <span class="def-label">English Definition</span>
+              <button class="speak-mini" id="speakHomeEn" title="सुनें">🔊</button>
+            </div>
+            <div id="homeDefEnText">All English words are divided into <strong>8 groups</strong> according to the work they do in a sentence. Each group is called a <strong>Part of Speech</strong>.</div>
           </div>
           <div class="def-box">
-            <span class="def-label hi">हिंदी परिभाषा</span>
-            <div>अंग्रेज़ी के सभी शब्दों को वाक्य में उनके काम (कार्य) के अनुसार <strong>8 भागों</strong> में बाँटा गया है। इनमें से प्रत्येक भाग को <strong>Part of Speech (शब्द-भेद)</strong> कहते हैं।</div>
+            <div class="def-head">
+              <span class="def-label hi">हिंदी परिभाषा</span>
+              <button class="speak-mini" id="speakHomeHi" title="सुनें">🔊</button>
+            </div>
+            <div id="homeDefHiText">अंग्रेज़ी के सभी शब्दों को वाक्य में उनके काम (कार्य) के अनुसार <strong>8 भागों</strong> में बाँटा गया है। इनमें से प्रत्येक भाग को <strong>Part of Speech (शब्द-भेद)</strong> कहते हैं।</div>
           </div>
         </div>
       </div>
@@ -798,11 +844,17 @@
 
         <div class="def-row">
           <div class="def-box">
-            <span class="def-label">English</span>
+            <div class="def-head">
+              <span class="def-label">English</span>
+              <button class="speak-mini" id="speakLessonEn" title="सुनें">🔊</button>
+            </div>
             <div id="lessonDefEn"></div>
           </div>
           <div class="def-box">
-            <span class="def-label hi">हिंदी में समझें</span>
+            <div class="def-head">
+              <span class="def-label hi">हिंदी में समझें</span>
+              <button class="speak-mini" id="speakLessonHi" title="सुनें">🔊</button>
+            </div>
             <div id="lessonDefHi"></div>
           </div>
         </div>
@@ -1816,16 +1868,46 @@
       tick();
     }
 
-    function speakText(rawHtml) {
+    let audioToastTimer = null;
+    function showAudioToast(msg) {
+      let t = document.getElementById("audioToast");
+      if (!t) {
+        t = document.createElement("div");
+        t.id = "audioToast";
+        t.className = "audio-toast";
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.display = "block";
+      if (audioToastTimer) clearTimeout(audioToastTimer);
+      audioToastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function speakText(rawHtml, lang = "en-IN") {
+      const text = stripTags(rawHtml).trim();
+      if (!text) return;
       try {
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(stripTags(rawHtml));
-          u.lang = "en-US";
-          u.rate = 0.9;
-          window.speechSynthesis.speak(u);
+        if (!("speechSynthesis" in window)) {
+          showAudioToast("⚠️ इस ऐप व्यू में आवाज़ बंद है — Chrome में खोलकर सुनें!");
+          return;
         }
-      } catch (_) {}
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        u.rate = lang.startsWith("hi") ? 0.92 : 0.88;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        if (voices.length) {
+          const pref = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+          if (pref) u.voice = pref;
+        }
+        u.onerror = () => {
+          showAudioToast("⚠️ आवाज़ नहीं चल सकी — Chrome से इंस्टॉल करके चलाएँ!");
+        };
+        showAudioToast(lang.startsWith("hi") ? "🔊 हिंदी में बोल रहा है..." : "🔊 English में बोल रहा है...");
+        window.speechSynthesis.speak(u);
+      } catch (_) {
+        showAudioToast("⚠️ यह ब्राउज़र आवाज़ सपोर्ट नहीं करता — Chrome में खोलें!");
+      }
     }
 
     // HEADER
@@ -1947,15 +2029,23 @@
       document.getElementById("partDefCard").innerHTML = `
         <div class="def-row">
           <div class="def-box">
-            <span class="def-label">English Definition</span>
+            <div class="def-head">
+              <span class="def-label">English Definition</span>
+              <button class="speak-mini" id="speakPartEn" title="सुनें">🔊</button>
+            </div>
             <div>${escapeHtml(p.defEn)}</div>
           </div>
           <div class="def-box">
-            <span class="def-label hi">हिंदी परिभाषा</span>
+            <div class="def-head">
+              <span class="def-label hi">हिंदी परिभाषा</span>
+              <button class="speak-mini" id="speakPartHi" title="सुनें">🔊</button>
+            </div>
             <div>${escapeHtml(p.defHi)}</div>
           </div>
         </div>
       `;
+      document.getElementById("speakPartEn").addEventListener("click", () => speakText(p.defEn, "en-IN"));
+      document.getElementById("speakPartHi").addEventListener("click", () => speakText(p.defHi, "hi-IN"));
       document.getElementById("subListTitle").textContent = `${p.en} — Kinds (${p.subs.length})`;
       document.getElementById("partProgressText").textContent = `${partCompletedSubs(state.partIdx)}/${p.subs.length} पूरे`;
 
@@ -2017,13 +2107,17 @@
         const row = document.createElement("div");
         row.className = "ex-item";
         row.innerHTML = `
-          <div>
+          <div style="flex:1;min-width:0">
             <div class="ex-en">${enHtml}</div>
             <div class="ex-hi">${escapeHtml(hiText)}</div>
           </div>
-          <button class="speak-btn" title="उच्चारण सुनें">🔊</button>
+          <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
+            <button class="speak-btn speak-en-btn" title="English सुनें">🔊</button>
+            <button class="speak-mini speak-hi-btn" title="हिंदी सुनें" style="width:34px;font-size:11px;font-weight:800">हि</button>
+          </div>
         `;
-        row.querySelector(".speak-btn").addEventListener("click", () => speakText(enHtml));
+        row.querySelector(".speak-en-btn").addEventListener("click", () => speakText(enHtml, "en-IN"));
+        row.querySelector(".speak-hi-btn").addEventListener("click", () => speakText(hiText, "hi-IN"));
         exWrap.appendChild(row);
       });
 
@@ -2421,6 +2515,16 @@
       updateHeader();
       renderProgress();
     });
+
+    // Home & Lesson definition speaker buttons
+    const homeEnBtn = document.getElementById("speakHomeEn");
+    const homeHiBtn = document.getElementById("speakHomeHi");
+    if (homeEnBtn) homeEnBtn.addEventListener("click", () => speakText(document.getElementById("homeDefEnText").textContent, "en-IN"));
+    if (homeHiBtn) homeHiBtn.addEventListener("click", () => speakText(document.getElementById("homeDefHiText").textContent, "hi-IN"));
+    const lEnBtn = document.getElementById("speakLessonEn");
+    const lHiBtn = document.getElementById("speakLessonHi");
+    if (lEnBtn) lEnBtn.addEventListener("click", () => speakText(document.getElementById("lessonDefEn").textContent, "en-IN"));
+    if (lHiBtn) lHiBtn.addEventListener("click", () => speakText(document.getElementById("lessonDefHi").textContent, "hi-IN"));
 
     renderHome();
     updateHeader();
