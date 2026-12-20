@@ -1989,31 +1989,32 @@
     }
 
     function speakText(rawHtml, lang = "en-IN") {
-      const text = stripTags(rawHtml).trim();
-      if (!text) return;
-      try {
-        if (!("speechSynthesis" in window)) {
-          showAudioToast("⚠️ इस ऐप व्यू में आवाज़ बंद है — Chrome में खोलकर सुनें!");
-          return;
-        }
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = lang;
-        u.rate = lang.startsWith("hi") ? 0.92 : 0.88;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        if (voices.length) {
-          const pref = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
-          if (pref) u.voice = pref;
-        }
-        u.onerror = () => {
-          showAudioToast("⚠️ आवाज़ नहीं चल सकी — Chrome से इंस्टॉल करके चलाएँ!");
-        };
-        showAudioToast(lang.startsWith("hi") ? "🔊 हिंदी में बोल रहा है..." : "🔊 English में बोल रहा है...");
-        window.speechSynthesis.speak(u);
-      } catch (_) {
-        showAudioToast("⚠️ यह ब्राउज़र आवाज़ सपोर्ट नहीं करता — Chrome में खोलें!");
-      }
+  const text = stripTags(rawHtml).trim();
+  if (!text) return;
+
+  try {
+    if (window.Android && typeof window.Android.speak === "function") {
+      window.Android.speak(text, lang);
+      return;
     }
+  } catch (_) {}
+
+  try {
+    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = lang.startsWith("hi") ? 0.92 : 0.88;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      if (voices && voices.length) {
+        const pref = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+        if (pref) u.voice = pref;
+      }
+      window.speechSynthesis.speak(u);
+    }
+  } catch (_) {}
+}
+
 
     // HEADER
     function updateHeader() {
